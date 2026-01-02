@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Vòng quay may m?n</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f4f4;
+  text-align: center;
+  padding-top: 20px;
+}
+
+input, button {
+  padding: 10px;
+  font-size: 16px;
+  margin-top: 10px;
+}
+
+/* MUI TÊN CH? XU?NG VÒNG */
+#pointer {
+  width: 0;
+  height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 26px solid red;
+
+  margin: 0 auto;
+  transform: translateY(5px);
+}
+
+canvas {
+  background: #fff;
+  border-radius: 50%;
+  border: 6px solid #333;
+}
+</style>
+</head>
+
+<body>
+
+<h3>?? VÒNG QUAY MAY M?N ??</h3>
+
+<input id="phone" placeholder="Nh?p s? di?n tho?i"><br>
+<button id="spinBtn">QUAY</button>
+
+<div id="pointer"></div>
+
+<canvas id="wheel" width="300" height="300"></canvas>
+
+<h3 id="result">?? K?t qu? s? hi?n ? dây</h3>
+
+<script>
+/* ================== C?U HÌNH ================== */
+const rewards = [
+  "Gi?m 10%",
+  "Gi?m 20%",
+  "Free topping",
+  "T?ng 1 ly nu?c",
+  "Chúc may m?n l?n sau"
+];
+
+/* ================== BI?N ================== */
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const spinBtn = document.getElementById("spinBtn");
+const result = document.getElementById("result");
+
+const size = canvas.width;
+const center = size / 2;
+const radius = center;
+const sliceAngle = (2 * Math.PI) / rewards.length;
+
+let currentAngle = 0;
+let isSpinning = false;
+
+/* ================== V? VÒNG ================== */
+function drawWheel(angle) {
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  ctx.translate(center, center);
+  ctx.rotate(angle);
+
+  rewards.forEach((text, i) => {
+    const start = i * sliceAngle;
+    const end = start + sliceAngle;
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, radius, start, end);
+    ctx.fillStyle = i % 2 === 0 ? "#FFD54F" : "#FFB74D";
+    ctx.fill();
+    ctx.stroke();
+
+    // v? ch?
+    ctx.save();
+    ctx.rotate(start + sliceAngle / 2);
+    ctx.textAlign = "right";
+    ctx.font = "14px Arial";
+    ctx.fillStyle = "#000";
+    ctx.fillText(text, radius - 12, 5);
+    ctx.restore();
+  });
+
+  ctx.restore();
+}
+
+drawWheel(0);
+
+/* ================== QUAY ================== */
+spinBtn.onclick = function () {
+  if (isSpinning) return;
+
+  const phone = document.getElementById("phone").value.trim();
+  if (phone.length < 9) {
+    alert("Nh?p s? di?n tho?i cho dúng nha");
+    return;
+  }
+
+  isSpinning = true;
+  spinBtn.disabled = true;
+  result.innerText = "Ðang quay...";
+
+  // ch?n ô trúng
+  const index = Math.floor(Math.random() * rewards.length);
+
+  /*
+    MUI TÊN N?M TRÊN ? 12 GI?
+    Canvas g?c 0 rad = 3 GI?
+    => tr? PI/2 d? canh mui tên
+  */
+  const targetAngle =
+    5 * 2 * Math.PI -               // s? vòng quay
+    (index * sliceAngle) -          // v? trí ô
+    (sliceAngle / 2) -              // gi?a ô
+    Math.PI / 2;                    // bù mui tên
+
+  const startAngle = currentAngle;
+  const startTime = performance.now();
+  const duration = 3000;
+
+  function animate(time) {
+    const progress = Math.min((time - startTime) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+
+    currentAngle = startAngle + ease * (targetAngle - startAngle);
+    drawWheel(currentAngle);
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      result.innerText = "?? B?n trúng: " + rewards[index];
+      isSpinning = false;
+      spinBtn.disabled = false;
+    }
+  }
+
+  requestAnimationFrame(animate);
+};
+</script>
+
+</body>
+</html>
